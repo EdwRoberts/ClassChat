@@ -1,50 +1,78 @@
 #Imports
-from pydoc import cli
+import sys
 import socket
 import threading
 
 #Define Host IP address & Port Number
 HOST = '127.0.0.1'
 PORT = 1234 #Arbitary unused port number
-clientsArr = [] #All currently connected clients
-
-#Listen for messages from client
-def detectMessages(client, username):
-    while True:
-        response = client.recv(2048).decode('utf-8')
-        if response != '':
-            message = '[' + username + ']' +': ' + response
-            broadcast(message) #Send Message to other connected clients
-
-        else:
-            pass
+clientsArr = {} #All currently connected clients
+lock = threading.Lock() #threading locking
 
 #Function to message single client
 def messageClient(client, message):
-    client.sendall(message.encode())
+    try:
+        client.sendall((message + '\n').encode())
+        return True
+    except OSError:
+        return False
+
 
  
 #Broadcast message to all currently connected clients
-def broadcast(message):
-    for user in clientsArr:
-        messageClient(user[1], message)
+def broadcast(message, exclude=None):
+    with lock:
+        targets = [s for n, s in clientsArr.items() if n != exclude] #For all items with non-empty usernames
+    for s in targets:
+        messageClient(s, message)
 
 #Function to handle client
 def handleClient(client):
-    
-    #Listen for client joined message
-    while True:
-        username = client.recv(2048).decode('utf-8')
-        if username !='':
-            clientsArr.append((username,client)) #Add to connected clients array/list
-            messageClient(client, 'Connection Successful ') #ACK Message
-            broadcast(f'{username} has joined')
-            break
-        else: 
-            print("Client username is null")
+    username = None
+    try:
+        name = client.recv(2048).decode().strip()
+        #Check if username already exists or is in clientsArr already, if not set username
+        with lock:
+            if not name or name in clientsArr:
+                messageClient(client, 'Error: Username empty or already taken')
+                return
+            clientsArr[name] = client
+            username = name
+        messageClient(client, 'ACK: connection successful') #ACK Message
+        broadcast(f'{username} has joined', exclude=username)
 
-    #Create a new thread for listening for new messages
-    threading.Thread(target=detectMessages, args=(client, username)).start()
+        while True:
+            data = client.recv(2048)
+
+            #If sent data is empt break loop and disconnect client
+            if not data: 
+                break
+            text = data.decode().strip()
+
+            #Messaging specific Users
+            if text.startswith('@'):  #"@bob hello"
+                target, _, body = text[1:].partition(' ')
+                with lock:
+                    dest = clientsArr.get(target)
+                if dest is None: #If username doesn't exist in clients Arr
+                    messageClient(client, f'ERROR: {target} is not online')
+                else:
+                    messageClient(dest, f'[{username} -> you]: {body}')
+            elif text == '/list': #Command to ask server who is online
+                with lock:
+                    messageClient(client, 'Online: ' + ', '.join(clientsArr))
+            else: #If a specific target client isn't named message all clients connected
+                broadcast(f'[{username}]: {text}', exclude=username)
+    #Catch any OS level errors thrown
+    except OSError:
+        pass
+    #Broadcast to chat when a user leaves
+    finally:
+        if username:
+            with lock:
+                clientsArr.pop(username, None)
+            broadcast(f'{username} has left')
+        client.close()
 
 #Main Function
 def main():
@@ -53,9 +81,12 @@ def main():
     
     #Try-Catch Block for binding socket
     try:
+        serverSock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1) #Allow server to immediatly reuse PORT after progam exit/crash
         serverSock.bind((HOST, PORT))
-    except :
+    except OSError: #Catch any OS level errors thrown
         print(f"Unable to bind to host {HOST} and port {PORT}")
+        sys.exit(1) #Exit gracefully upon the inability to bind server to HOST, PORT
+        
 
     #While loop that listens for client connections
     serverSock.listen()

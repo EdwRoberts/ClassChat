@@ -1,5 +1,6 @@
 #Imports
 import socket
+import sys
 import threading
 
 #Define Host IP address & Port Number
@@ -29,7 +30,7 @@ def sendDataToServer(client):
         client.sendall(username.encode('utf-8'))
     else:
         print('Username cannot be null')
-        exit
+        sys.exit(1) #Graceful exit
     threading.Thread(target=listenForMessage, args=(client, )).start()
     sendMessage(client)
 
