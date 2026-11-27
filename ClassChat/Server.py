@@ -13,7 +13,7 @@ def detectMessages(client, username):
     while True:
         response = client.recv(2048).decode('utf-8')
         if response != '':
-            message = username + ': ' + response
+            message = '[' + username + ']' +': ' + response
             broadcast(message) #Send Message to other connected clients
 
         else:
