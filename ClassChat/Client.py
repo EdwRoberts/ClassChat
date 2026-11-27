@@ -15,7 +15,7 @@ def listenForMessage(client):
 #Send message to server
 def sendMessage(client):
     while True:
-        message = input(f'-> ')
+        message = input()
         if message != '':
             client.sendall(message.encode('utf-8'))
         else: 

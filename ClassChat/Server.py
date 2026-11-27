@@ -60,6 +60,7 @@ def main():
     while True:
         client, address = serverSock.accept()
         print(f"Connection from client: {address}")
+        messageClient(client, 'Connection successful ')
 
         threading.Thread(target=handleClient, args=(client, )).start() #Create new thread
 
