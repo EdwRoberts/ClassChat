@@ -33,9 +33,10 @@ def handleClient(client):
     
     #Listen for client joined message
     while True:
-        username = client.recv(1024).decode('utf-8')
+        username = client.recv(2048).decode('utf-8')
         if username !='':
             clientsArr.append((username,client)) #Add to connected clients array/list
+            broadcast(f'{username} has joined')
             break
         else: 
             print("Client username is null")
