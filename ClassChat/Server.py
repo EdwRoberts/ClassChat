@@ -1,4 +1,5 @@
 #Imports
+from pydoc import cli
 import socket
 import threading
 
@@ -36,6 +37,7 @@ def handleClient(client):
         username = client.recv(2048).decode('utf-8')
         if username !='':
             clientsArr.append((username,client)) #Add to connected clients array/list
+            messageClient(client, 'Connection Successful ') #ACK Message
             broadcast(f'{username} has joined')
             break
         else: 
@@ -60,7 +62,6 @@ def main():
     while True:
         client, address = serverSock.accept()
         print(f"Connection from client: {address}")
-        messageClient(client, 'Connection successful ')
 
         threading.Thread(target=handleClient, args=(client, )).start() #Create new thread
 
