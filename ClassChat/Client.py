@@ -2,37 +2,11 @@
 import socket
 import sys
 import threading
+import select
 
 #Define Host IP address & Port Number
 HOST = '127.0.0.1'
 PORT = 1234 #Arbitary unused port number
-
-#Listen for messages sent to client from server and print on console
-def listenForMessage(client):
-    while True:
-        message = client.recv(2048).decode('utf-8')
-        print(message)
-
-#Send message to server
-def sendMessage(client):
-    while True:
-        message = input()
-        if message != '':
-            client.sendall(message.encode('utf-8'))
-        else: 
-            exit
-
-#Send user data to server when client connects 
-def sendDataToServer(client):
-    username = input('Enter a username: ')
-
-    if username != '':
-        client.sendall(username.encode('utf-8'))
-    else:
-        print('Username cannot be null')
-        sys.exit(1) #Graceful exit
-    threading.Thread(target=listenForMessage, args=(client, )).start()
-    sendMessage(client)
 
 #Main Function
 def main():
@@ -42,11 +16,37 @@ def main():
     #Connecting to server
     clientSock.connect((HOST, PORT))
 
-    #Send User data to server
-    sendDataToServer(clientSock)
+    #Send username data to server
+    username = input('Enter a username: ').strip()
+    if not username:
+        print('Username cannot be empty')
+        sys.exit(1)
+    clientSock.sendall(username.encode('utf-8'))
 
+    # Wait for the ACK message from server
+    ack = clientSock.recv(2048).decode('utf-8')
+    print(ack + '\n')
+
+    #I/O Multiplexing, send and receive messages simultaneously
+    while True:
+        readable, writable, error = select.select([clientSock, sys.stdin], [], [])
+        for src in readable: 
+            if src is clientSock: #Recieved data from server
+                data = clientSock.recv(2048)
+                if not data: #If data is empty than server has closed connection
+                    print('Server closed the connection')
+                    sys.exit(1) #Graceful exit
+                print(data.decode('utf-8'), end='') #Else print what was recieved froms server
+            else: #Keyboard input
+                line = sys.stdin.readline().strip()
+                if line == '/quit': #'/quit' command exits connection
+                    clientSock.close()
+                    sys.exit(1) #Graceful exit
+                if line == '/commands': #'/commands' for a list of commands
+                    print('/quit, /list, /commands')
+                if line: #Else send message to server
+                    clientSock.sendall(line.encode('utf-8'))
   
-
 #Automatically execute main function upon running script
 if __name__ == '__main__':
     main()
