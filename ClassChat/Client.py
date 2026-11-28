@@ -28,8 +28,8 @@ def main():
     ack = clientSock.recv(2048).decode('utf-8')
     print(ack + '\n')
 
-    #Helper thread that turns keyboard info into socket data because sys.stdin in while loop causes an error
-    keyboardRecieve, keyboardSend = socket.socketpair()
+    #Helper thread that turns keyboard input into socket data because sys.stdin in while loop causes an error
+    keyboardReceive, keyboardSend = socket.socketpair()
 
 
     #Function that allows us to read the keyboard
@@ -44,7 +44,7 @@ def main():
 
     #I/O Multiplexing, send and receive messages simultaneously
     while True:
-        readable, writable, error = select.select([clientSock, keyboardRecieve], [], []) 
+        readable, writable, error = select.select([clientSock, keyboardReceive], [], []) 
         for src in readable:
             if src is clientSock: #Case: data is recieved from server
                 data = clientSock.recv(2048)
@@ -53,7 +53,7 @@ def main():
                     sys.exit(1) #graceful exit
                 print(data.decode('utf-8')) #Else print recieved data
             else: #Case: data entered from keyboard
-                for line in keyboardRecieve.recv(2048).decode('utf-8').splitlines():
+                for line in keyboardReceive.recv(2048).decode('utf-8').splitlines():
                     line = line.strip()
                     if line == '/quit': #'/quit' command to exit 
                         clientSock.close()

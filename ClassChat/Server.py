@@ -49,7 +49,7 @@ def handleClient(client):
                 break
             text = data.decode().strip()
 
-            #Messaging specific Users
+            #Messaging other users
             if text.startswith('@'):  #"@bob hello"
                 target, _, body = text[1:].partition(' ')
                 with lock:
@@ -86,6 +86,7 @@ def main():
     except OSError: #Catch any OS level errors thrown
         print(f"Unable to bind to host {HOST} and port {PORT}")
         sys.exit(1) #Exit gracefully upon the inability to bind server to HOST, PORT
+    print(f'Server started successfully: {(HOST, PORT)}')
         
 
     #While loop that listens for client connections
