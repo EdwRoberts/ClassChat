@@ -51,7 +51,7 @@ def handleClient(client):
 
             #Messaging other users
             if text.startswith('@'):  #"@bob hello"
-                target, _, body = text[1:].partition(' ')
+                target, _, body = text[1:].partition(' ') #Partition Message into body text and username
                 with lock:
                     dest = clientsArr.get(target)
                 if dest is None: #If username doesn't exist in clients Arr
